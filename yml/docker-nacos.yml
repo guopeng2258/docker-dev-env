@@ -1,0 +1,54 @@
+# Docker Compose 配置文件 - Nacos 服务 (Standalone 模式)
+version: '3'
+
+services:
+  # Nacos 服务配置
+  nacos:
+    image: nacos/nacos-server:2.0.3  # 使用 Nacos 2.0.3 版本镜像
+    container_name: nacos  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启（除非手动停止）
+    # 端口映射
+    ports:
+      - "8848:8848"  # Nacos 服务端口
+      - "9848:9848"  # Nacos 集群通信端口
+      - "9849:9849"  # Nacos 集群通信端口
+    # 数据卷挂载
+    volumes:
+      # 配置文件：挂载自定义 Nacos 配置文件
+      - /Users/guopeng/docker/nacos/conf:/home/nacos/conf
+      # 日志目录：存储 Nacos 日志
+      - /Users/guopeng/docker/nacos/logs:/home/nacos/logs
+      # 数据目录：存储 Nacos 数据
+      - /Users/guopeng/docker/mydata/nacos:/home/nacos/data
+    # 环境变量配置
+    environment:
+      # 时区设置
+      TZ: Asia/Shanghai
+      # Nacos 运行模式：standalone（单机模式）
+      MODE: standalone
+      # 数据库配置（使用内嵌数据库）
+      SPRING_DATASOURCE_PLATFORM: embedded
+      # JVM 参数优化
+      JVM_XMS: 512m
+      JVM_XMX: 512m
+      JVM_XMN: 256m
+      # 其他配置
+      NACOS_AUTH_ENABLE: "true"  # 启用认证
+      NACOS_AUTH_TOKEN: SecretKey012345678901234567890123456789012345678901234567890123456789  # 认证密钥
+      NACOS_AUTH_IDENTITY_KEY: serverIdentity  # 身份标识键
+      NACOS_AUTH_IDENTITY_VALUE: security  # 身份标识值
+    # 网络配置
+    networks:
+      - nacos  # 使用自定义网络
+    # 健康检查
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8848/nacos/v1/console/health/readiness"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+# 自定义网络配置
+networks:
+  nacos:
+    driver: bridge  # 使用桥接网络模式

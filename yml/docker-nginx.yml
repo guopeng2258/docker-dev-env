@@ -1,0 +1,36 @@
+# Docker Compose 配置文件 - Nginx 服务
+version: '3'
+
+services:
+  # Nginx 服务配置
+  nginx:
+    image: nginx:1.24.0  # 使用 Nginx 1.24.0 版本镜像（稳定版本）
+    container_name: nginx  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启（除非手动停止）
+    # 端口映射
+    ports:
+      - "80:80"  # HTTP 端口
+      - "443:443"  # HTTPS 端口
+    # 数据卷挂载
+    volumes:
+      # 配置文件：挂载自定义 Nginx 配置文件
+      - /Users/guopeng/docker/nginx/conf/nginx.conf:/etc/nginx/nginx.conf
+      # 站点配置：挂载站点配置文件
+      - /Users/guopeng/docker/nginx/conf/conf.d:/etc/nginx/conf.d
+      # 静态文件：挂载网站静态文件目录
+      - /Users/guopeng/docker/nginx/html:/usr/share/nginx/html
+      # 日志目录：存储 Nginx 访问和错误日志
+      - /Users/guopeng/docker/nginx/logs:/var/log/nginx
+      # SSL 证书：挂载 SSL 证书目录（可选）
+      - /Users/guopeng/docker/nginx/ssl:/etc/nginx/ssl
+    # 环境变量配置
+    environment:
+      TZ: Asia/Shanghai  # 设置时区为上海（中国标准时间）
+    # 网络配置
+    networks:
+      - nginx  # 使用自定义网络
+
+# 自定义网络配置
+networks:
+  nginx:
+    driver: bridge  # 使用桥接网络模式

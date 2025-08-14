@@ -1,0 +1,252 @@
+# Docker 开发环境项目 .gitignore
+
+# ==================== 系统文件 ====================
+
+# macOS 系统文件
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Windows 系统文件
+*.lnk
+*.tmp
+*.temp
+
+# Linux 系统文件
+*~
+
+# ==================== IDE 和编辑器 ====================
+
+# Visual Studio Code
+.vscode/
+*.code-workspace
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+.\#*
+
+# ==================== 日志文件 ====================
+
+# 应用日志
+*.log
+logs/
+log/
+
+# Docker 日志
+docker-compose.log
+docker.log
+
+# 系统日志
+syslog
+messages
+
+# ==================== 数据文件 ====================
+
+# 数据库数据文件
+mydata/
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Elasticsearch 数据
+elasticsearch/data/
+es/data/
+
+# MongoDB 数据
+mongodb/data/
+mongo/data/
+
+# MySQL 数据
+mysql/data/
+*.sql
+
+# Redis 数据
+redis/data/
+dump.rdb
+*.aof
+
+# Kafka 数据
+kafka/data/
+zookeeper/data/
+
+# RabbitMQ 数据
+rabbitmq/data/
+
+# MinIO 数据
+minio/data/
+
+# Nacos 数据
+nacos/data/
+
+# ==================== 配置文件 ====================
+
+# 环境配置文件
+.env
+.env.local
+.env.development
+.env.test
+.env.production
+
+# 敏感配置文件
+config/secrets.yml
+config/database.yml
+*.key
+*.pem
+*.crt
+*.p12
+
+# ==================== 临时文件 ====================
+
+# 临时文件
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# 缓存文件
+.cache/
+cache/
+*.cache
+
+# 编译文件
+*.o
+*.so
+*.dylib
+*.dll
+*.exe
+
+# ==================== 包管理文件 ====================
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+
+
+# ==================== Docker 相关 ====================
+
+# Docker 镜像
+*.tar
+*.tar.gz
+*.tar.bz2
+
+# Docker 卷
+docker-volumes/
+
+# Docker 网络
+docker-networks/
+
+# Docker 容器
+docker-containers/
+
+# ==================== 备份文件 ====================
+
+# 备份目录
+backups/
+backup/
+*.backup
+*.bak
+
+# 压缩文件
+*.zip
+*.tar.gz
+*.tar.bz2
+*.rar
+*.7z
+
+# ==================== 测试文件 ====================
+
+# 测试覆盖率
+coverage/
+.nyc_output/
+*.lcov
+
+# 测试报告
+test-results/
+reports/
+
+# ==================== 文档生成 ====================
+
+# 生成的文档
+docs/_build/
+docs/build/
+site/
+
+# ==================== 其他 ====================
+
+# 个人配置文件
+.personal/
+personal/
+
+# 本地配置文件
+local/
+local.*
+*.local
+
+# 测试数据
+test-data/
+sample-data/
+
+# 性能分析文件
+*.prof
+*.out
+
+# 内存转储文件
+*.dmp
+*.hprof
+

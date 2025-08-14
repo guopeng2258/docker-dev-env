@@ -1,0 +1,314 @@
+# Docker Compose 配置文件 - 基础服务整合
+# 包含：Elasticsearch、Kibana、Logstash、Kafka、MongoDB、MySQL、RabbitMQ、Redis、MinIO 服务
+version: '3'
+
+services:
+  # ==================== Elasticsearch 服务配置 ====================
+  elasticsearch:
+    image: elasticsearch:8.12.0  # 使用 Elasticsearch 8.12.0 版本镜像
+    container_name: elasticsearch  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启（除非手动停止）
+    environment:
+      # 节点配置
+      - node.name=elasticsearch  # 节点名称
+      - cluster.name=es-docker-cluster  # 集群名称
+      - discovery.type=single-node  # 单节点模式，不需要节点发现
+      # 内存锁定配置（提高性能）
+      - bootstrap.memory_lock=true  # 锁定内存，防止被交换到磁盘
+      # JVM 内存配置
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"  # 设置 JVM 堆内存最小和最大值
+      # 安全配置 - Elasticsearch 8.x 默认启用安全功能
+      - xpack.security.enabled=false  # 禁用 X-Pack 安全功能（开发环境）
+      - xpack.security.http.ssl.enabled=false  # 禁用 HTTPS
+      - xpack.security.transport.ssl.enabled=false  # 禁用传输层 SSL
+      # 兼容性配置
+      - action.auto_create_index=true  # 允许自动创建索引
+    # 系统限制配置
+    ulimits:
+      memlock:
+        soft: -1  # 软限制：无限制
+        hard: -1  # 硬限制：无限制
+    # 数据卷挂载
+    volumes:
+      # 数据目录：存储索引和文档数据
+      - ./mydata/es/data:/usr/share/elasticsearch/data
+      # 日志目录：存储 Elasticsearch 日志文件
+      - ./elasticsearch/node1/logs:/usr/share/elasticsearch/logs
+      # 插件目录：存储 Elasticsearch 插件（如 IK 分词器）
+      - ./elasticsearch/node1/plugins:/usr/share/elasticsearch/plugins
+    # 端口映射
+    ports:
+      - 9200:9200  # HTTP REST API 端口，用于客户端访问
+      - 9300:9300  # 节点间通信端口，用于集群内部通信
+    # 网络配置
+    networks:
+      - elasticsearch  # 使用自定义网络
+
+  # Kibana 服务配置（Elasticsearch 的可视化界面）
+  kibana:
+    image: kibana:8.12.0  # 使用 Kibana 8.12.0 版本镜像（版本需要与 ES 匹配）
+    container_name: kibana  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启
+    # 端口映射
+    ports:
+      - 5601:5601  # Kibana Web 界面端口
+    # 环境变量配置
+    environment:
+      I18N_LOCALE: zh-CN  # 设置界面语言为中文
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200  # 指定 Elasticsearch 服务地址
+      # Elasticsearch 8.x 兼容性配置
+      ELASTICSEARCH_SSL_VERIFY: "false"  # 禁用 SSL 验证（开发环境）
+    # 依赖关系
+    depends_on:
+      - elasticsearch  # 确保 Elasticsearch 先启动
+    # 网络配置
+    networks:
+      - elasticsearch  # 使用与 Elasticsearch 相同的网络
+
+  # Logstash 服务配置（ELK 栈的数据处理组件）
+  logstash:
+    image: logstash:8.12.0  # 使用 Logstash 8.12.0 版本镜像（版本需要与 ES 匹配）
+    container_name: logstash  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启
+    # 安装 json_lines 插件
+    command: >
+      bash -c "
+        bin/logstash-plugin install logstash-codec-json_lines &&
+        logstash
+      "
+    # 端口映射
+    ports:
+      - 5044:5044  # Beats 输入端口
+      - 5001:5000  # TCP 输入端口
+      - 9600:9600  # Logstash API 端口
+    # 环境变量配置
+    environment:
+      LS_JAVA_OPTS: "-Xmx256m -Xms256m"  # 设置 JVM 堆内存
+      TZ: Asia/Shanghai  # 设置时区为上海（中国标准时间）
+    # 数据卷挂载
+    volumes:
+      # 配置文件：挂载自定义 Logstash 配置文件
+      - ./logstash/config:/usr/share/logstash/config
+      # 管道配置：挂载自定义 Logstash 管道配置
+      - ./logstash/pipeline:/usr/share/logstash/pipeline
+      # 日志目录：存储 Logstash 日志文件
+      - ./logstash/logs:/usr/share/logstash/logs
+    # 依赖关系
+    depends_on:
+      - elasticsearch  # 确保 Elasticsearch 先启动
+    # 网络配置
+    networks:
+      - elasticsearch  # 使用与 Elasticsearch 相同的网络
+
+  # ==================== Zookeeper 服务配置 ====================
+  zookeeper:
+    image: zookeeper:3.8.0  # 使用 Zookeeper 3.8.0 版本镜像（明确版本号）
+    container_name: zookeeper  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启（除非手动停止）
+    # 端口映射
+    ports:
+      - "2181:2181"  # Zookeeper 服务端口，用于客户端连接
+    # 数据卷挂载
+    volumes:
+      # 数据目录：存储 Zookeeper 数据
+      - ./mydata/zookeeper/data:/data
+      # 日志目录：存储 Zookeeper 日志
+      - ./mydata/zookeeper/log:/datalog
+    # 环境变量配置
+    environment:
+      TZ: Asia/Shanghai  # 设置时区为上海（中国标准时间）
+    # 网络配置
+    networks:
+      - kafka  # 使用自定义网络
+
+  # ==================== Kafka 服务配置 ====================
+  kafka:
+    image: wurstmeister/kafka:2.8.1  # 使用 Kafka 2.8.1 版本镜像（明确版本号）
+    container_name: kafka  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启（除非手动停止）
+    # 端口映射
+    ports:
+      - "9092:9092"  # Kafka 服务端口，用于客户端连接
+    # 数据卷挂载
+    volumes:
+      # 数据目录：存储 Kafka 数据
+      - ./mydata/kafka/data:/kafka
+      # Docker socket：用于容器间通信
+      - /var/run/docker.sock:/var/run/docker.sock
+    # 环境变量配置
+    environment:
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://127.0.0.1:9092  # Kafka 对外监听地址
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092  # Kafka 监听地址
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181  # Zookeeper 连接地址
+      KAFKA_CREATE_TOPICS: "test:1:1"  # 自动创建测试主题
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'  # 启用自动创建主题
+      KAFKA_DELETE_TOPIC_ENABLE: 'true'  # 启用删除主题功能
+      TZ: Asia/Shanghai  # 设置时区为上海（中国标准时间）
+    # 依赖关系
+    depends_on:
+      - zookeeper  # 确保 Zookeeper 先启动
+    # 网络配置
+    networks:
+      - kafka  # 使用自定义网络
+
+  # Kafka Manager 服务配置（Kafka 的 Web 管理界面）
+  kafka-manager:
+    image: kafkamanager/kafka-manager:1.3.3.22  # 使用 Kafka Manager 1.3.3.22 版本镜像
+    container_name: kafka-manager  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启（除非手动停止）
+    # 端口映射
+    ports:
+      - "9010:9000"  # Kafka Manager Web 界面端口
+    # 环境变量配置
+    environment:
+      ZK_HOSTS: zookeeper:2181  # Zookeeper 连接地址
+      TZ: Asia/Shanghai  # 设置时区为上海（中国标准时间）
+    # 依赖关系
+    depends_on:
+      - zookeeper  # 确保 Zookeeper 先启动
+      - kafka  # 确保 Kafka 先启动
+    # 网络配置
+    networks:
+      - kafka  # 使用自定义网络
+
+  # ==================== MongoDB 服务配置 ====================
+  mongodb:
+    image: mongo:4.2.1  # 使用 MongoDB 4.2.1 版本镜像（明确版本号）
+    container_name: mongodb  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启（除非手动停止）
+    # 端口映射
+    ports:
+      - "27017:27017"  # MongoDB 服务端口，用于客户端连接
+    # 数据卷挂载
+    volumes:
+      # 数据目录：存储 MongoDB 数据库文件
+      - ./mydata/mongodb/data:/var/lib/mongodb
+      # 配置文件：挂载自定义 MongoDB 配置文件
+      - ./mongodb/conf:/data/configdb
+      # 日志目录：存储 MongoDB 日志文件
+      - ./mongodb/log:/var/log/mongodb
+    # 环境变量配置
+    environment:
+      TZ: Asia/Shanghai  # 设置时区为上海（中国标准时间）
+    # 网络配置
+    networks:
+      - mongodb  # 使用自定义网络
+
+  # ==================== MySQL 服务配置 ====================
+  mysql:
+    image: mysql:8.0.33  # 使用 MySQL 8.0.33 版本镜像（明确版本号）
+    container_name: mysql  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启（除非手动停止）
+    # 端口映射
+    ports:
+      - "3306:3306"  # MySQL 服务端口，用于客户端连接
+    # 数据卷挂载
+    volumes:
+      # 数据目录：存储 MySQL 数据库文件
+      - ./mydata/mysql/data:/var/lib/mysql
+      # 配置文件：挂载自定义 MySQL 配置文件
+      - ./mysql/conf:/etc/mysql/conf.d
+    # 环境变量配置
+    environment:
+      MYSQL_ROOT_PASSWORD: "root"  # MySQL root 用户密码
+      TZ: Asia/Shanghai  # 设置时区为上海（中国标准时间）
+    # 网络配置
+    networks:
+      - mysql  # 使用自定义网络
+
+  # ==================== RabbitMQ 服务配置 ====================
+  rabbitmq:
+    image: rabbitmq:3.12.6-management  # RabbitMQ 3.12.6 版本镜像（包含管理界面）
+    container_name: rabbitmq  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启（除非手动停止）
+    # 端口映射
+    ports:
+      - "5672:5672"  # AMQP 协议端口，用于客户端连接
+      - "15672:15672"  # Web 管理界面端口
+    # 数据卷挂载
+    volumes:
+      # 数据目录：存储 RabbitMQ 数据
+      - ./mydata/rabbitmq/data:/var/lib/rabbitmq
+      # 日志目录：存储 RabbitMQ 日志
+      - ./rabbitmq/log:/var/log/rabbitmq
+      # 配置文件：挂载自定义 RabbitMQ 配置文件
+      - ./rabbitmq/conf:/etc/rabbitmq
+    # 环境变量配置
+    environment:
+      RABBITMQ_DEFAULT_USER: admin  # 默认管理员用户名
+      RABBITMQ_DEFAULT_PASS: 123456  # 默认管理员密码
+      RABBITMQ_DEFAULT_VHOST: /  # 默认虚拟主机
+      TZ: Asia/Shanghai  # 设置时区为上海（中国标准时间）
+    # 网络配置
+    networks:
+      - rabbitmq  # 使用自定义网络
+
+  # ==================== Redis 服务配置 ====================
+  redis:
+    image: redis:6.2.6  # 使用 Redis 6.2.6 版本镜像（明确版本号）
+    container_name: redis  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启（除非手动停止）
+    # 端口映射
+    ports:
+      - "6379:6379"  # Redis 服务端口，用于客户端连接
+    # 数据卷挂载
+    volumes:
+      # 数据目录：存储 Redis 持久化数据（RDB 和 AOF 文件）
+      - ./mydata/redis/data:/data
+      # 配置文件：挂载自定义 Redis 配置文件
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf
+    # 启动命令：使用自定义配置文件启动 Redis 服务器
+    command: redis-server /usr/local/etc/redis/redis.conf
+    # 环境变量配置
+    environment:
+      - TZ=Asia/Shanghai  # 设置时区为上海（中国标准时间）
+    # 网络配置
+    networks:
+      - redis  # 使用自定义网络
+
+  # ==================== MinIO 服务配置 ====================
+  minio:
+    image: minio/minio:RELEASE.2025-07-23T15-54-02Z  # 使用 MinIO 具体版本镜像
+    container_name: minio  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启（除非手动停止）
+    # 端口映射
+    ports:
+      - "9000:9000"  # MinIO API 端口，用于客户端访问和文件操作
+      - "9001:9001"  # MinIO 控制台端口，用于 Web 管理界面
+    # 环境变量配置
+    environment:
+      MINIO_ROOT_USER: minioadmin  # 设置管理员用户名
+      MINIO_ROOT_PASSWORD: minioadmin  # 设置管理员密码
+      TZ: Asia/Shanghai  # 设置时区为上海（中国标准时间）
+    # 数据卷挂载
+    volumes:
+      # 数据目录：存储对象和桶数据
+      - ./mydata/minio/data:/data
+    # 启动命令
+    command: server /data --console-address ":9001"  # 启动 MinIO 服务器并指定控制台端口
+    # 健康检查配置
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]  # 健康检查命令
+      interval: 30s  # 检查间隔时间
+      timeout: 20s  # 检查超时时间
+      retries: 3  # 重试次数
+    # 网络配置
+    networks:
+      - minio  # 使用自定义网络
+
+# ==================== 自定义网络配置 ====================
+networks:
+  elasticsearch:
+    driver: bridge  # 使用桥接网络模式
+  kafka:
+    driver: bridge  # 使用桥接网络模式
+  mongodb:
+    driver: bridge  # 使用桥接网络模式
+  mysql:
+    driver: bridge  # 使用桥接网络模式
+  rabbitmq:
+    driver: bridge  # 使用桥接网络模式
+  redis:
+    driver: bridge  # 使用桥接网络模式
+  minio:
+    driver: bridge  # 使用桥接网络模式 

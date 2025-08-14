@@ -1,0 +1,31 @@
+# Docker Compose 配置文件 - Redis 服务
+version: '3'
+
+services:
+  # Redis 服务配置
+  redis:
+    image: redis:6.2.6  # 使用 Redis 6.2.6 版本镜像（明确版本号）
+    container_name: redis  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启（除非手动停止）
+    # 端口映射
+    ports:
+      - "6379:6379"  # Redis 服务端口，用于客户端连接
+    # 数据卷挂载
+    volumes:
+      # 数据目录：存储 Redis 持久化数据（RDB 和 AOF 文件）
+      - /Users/guopeng/docker/mydata/redis/data:/data
+      # 配置文件：挂载自定义 Redis 配置文件
+      - /Users/guopeng/docker/redis/redis.conf:/usr/local/etc/redis/redis.conf
+    # 启动命令：使用自定义配置文件启动 Redis 服务器
+    command: redis-server /usr/local/etc/redis/redis.conf
+    # 环境变量配置
+    environment:
+      - TZ=Asia/Shanghai  # 设置时区为上海（中国标准时间）
+    # 网络配置
+    networks:
+      - redis  # 使用自定义网络
+
+# 自定义网络配置
+networks:
+  redis:
+    driver: bridge  # 使用桥接网络模式

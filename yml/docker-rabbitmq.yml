@@ -1,0 +1,35 @@
+# Docker Compose 配置文件 - RabbitMQ 服务
+version: '3'
+
+services:
+  # RabbitMQ 服务配置
+  rabbitmq:
+    image: rabbitmq:3.12.6-management  # RabbitMQ 3.8 版本镜像
+    container_name: rabbitmq  # 容器名称
+    restart: unless-stopped  # 容器停止时自动重启（除非手动停止）
+    # 端口映射
+    ports:
+      - "5672:5672"  # AMQP 协议端口，用于客户端连接
+      - "15672:15672"  # Web 管理界面端口
+    # 数据卷挂载
+    volumes:
+      # 数据目录：存储 RabbitMQ 数据
+      - /Users/guopeng/docker/mydata/rabbitmq/data:/var/lib/rabbitmq
+      # 日志目录：存储 RabbitMQ 日志
+      - /Users/guopeng/docker/rabbitmq/log:/var/log/rabbitmq
+      # 配置文件：挂载自定义 RabbitMQ 配置文件
+      - /Users/guopeng/docker/rabbitmq/conf:/etc/rabbitmq
+    # 环境变量配置
+    environment:
+      RABBITMQ_DEFAULT_USER: admin  # 默认管理员用户名
+      RABBITMQ_DEFAULT_PASS: 123456  # 默认管理员密码
+      RABBITMQ_DEFAULT_VHOST: /  # 默认虚拟主机
+      TZ: Asia/Shanghai  # 设置时区为上海（中国标准时间）
+    # 网络配置
+    networks:
+      - rabbitmq  # 使用自定义网络
+
+# 自定义网络配置
+networks:
+  rabbitmq:
+    driver: bridge  # 使用桥接网络模式 

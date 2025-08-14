@@ -1,0 +1,10 @@
+# Logstash 主配置文件
+http.host: "0.0.0.0"
+xpack.monitoring.elasticsearch.hosts: [ "http://elasticsearch:9200" ]
+
+# 日志配置
+log.level: info
+path.logs: /usr/share/logstash/logs
+
+# 管道配置
+path.config: /usr/share/logstash/pipeline

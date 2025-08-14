@@ -502,7 +502,7 @@ MIT 许可证是一个宽松的开源许可证，允许您：
 
 - 项目维护者: [Perry Guo]
 - 邮箱: [823532258@qq.com]
-- 项目地址: [https://github.com/guopeng2258/docker-dev-environment]
+- 项目地址: [https://github.com/guopeng2258/docker-dev-env]
 
 ---
 
